@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#071016">
+  <title>UNDERLAB — VR Horror Prototype</title>
+  <script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+  <style>
+    :root{color-scheme:dark;font-family:system-ui,Arial,sans-serif}
+    *{box-sizing:border-box}body{margin:0;background:#050a0e;color:#e9f6ff;overflow:hidden}
+    #hud{position:fixed;z-index:5;top:12px;left:12px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+    .pill{background:#07141ddd;border:1px solid #2a7180;border-radius:12px;padding:8px 11px;font-size:13px;box-shadow:0 0 18px #00d9ff18}
+    #notice{position:fixed;z-index:6;top:68px;left:50%;transform:translateX(-50%);background:#07141dee;border:1px solid #2a7180;border-radius:12px;padding:9px 14px;max-width:90vw;text-align:center;font-size:13px}
+    #menu{position:fixed;z-index:8;right:12px;top:12px;width:min(290px,48vw);max-height:70vh;overflow:auto;background:#07131af2;border:1px solid #2c7180;border-radius:14px;padding:10px;box-shadow:0 8px 30px #0009}
+    #menu h2{font-size:16px;margin:2px 0 8px;color:#79efff}
+    .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+    button{border:1px solid #347c8b;background:#102832;color:#eaffff;border-radius:9px;padding:9px 7px;font-weight:700;font-size:12px}
+    button:active{background:#176173}
+    #menuContent{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+    #mobile{position:fixed;z-index:7;bottom:18px;left:0;right:0;display:none;justify-content:space-between;align-items:end;padding:0 16px;pointer-events:none}
+    .mobileGroup{display:flex;gap:8px;pointer-events:auto;align-items:end}
+    .mobileGroup button{min-width:62px;min-height:58px;background:#0b2735dd;font-size:11px}
+    #stick{width:118px;height:118px;border-radius:50%;border:2px solid #72ddeb88;background:#0c273888;position:relative;touch-action:none;pointer-events:auto}
+    #knob{position:absolute;width:42px;height:42px;left:36px;top:36px;border-radius:50%;background:#79eaffaa;border:1px solid #c9faff}
+    #footer{position:fixed;z-index:5;bottom:10px;left:50%;transform:translateX(-50%);font-size:11px;color:#a6c6d0;background:#061016b8;padding:6px 10px;border-radius:9px;white-space:nowrap;pointer-events:none}
+    @media(pointer:coarse){#mobile{display:flex}#footer{bottom:148px}}
+    @media(max-width:520px){#menu{width:190px;top:auto;bottom:150px;right:8px;max-height:42vh}.pill{font-size:11px;padding:6px 8px}#notice{top:58px;font-size:12px}}
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <div class="pill">UNDERLAB</div><div class="pill" id="level">LEVEL 1</div>
+    <div class="pill" id="nuts">NUTS 4,000</div><div class="pill" id="xp">XP 0 / 100</div>
+  </div>
+  <div id="notice">Explore the lab. In VR, use both controllers to push against surfaces.</div>
+  <section id="menu">
+    <h2>MOD MENUS</h2>
+    <div class="tabs">
+      <button data-tab="PUNCH">PUNCH</button><button data-tab="TELEPORT">TELEPORT</button><button data-tab="OP">OP</button>
+      <button data-tab="SIZE">SIZE</button><button data-tab="SANDBOX">SANDBOX</button><button data-tab="VISUAL">VISUAL</button>
+    </div>
+    <div id="menuContent"></div>
+    <button id="menuToggle" style="width:100%;margin-top:8px">HIDE MENU</button>
+  </section>
+  <div id="mobile">
+    <div class="mobileGroup"><div id="stick"><div id="knob"></div></div></div>
+    <div class="mobileGroup"><button id="leftPush">LEFT<br>PUSH</button><button id="rightPush">RIGHT<br>PUSH</button><button id="jump">JUMP</button></div>
+  </div>
+  <div id="footer">WASD / arrows to move • Mouse to look • Click VR button for headset mode</div>
+
+  <a-scene
+    background="color:#050b12"
+    fog="type:linear;color:#071019;near:12;far:48"
+    renderer="antialias:false; colorManagement:true; physicallyCorrectLights:false"
+    vr-mode-ui="enabled:true"
+    device-orientation-permission-ui="enabled:true"
+    embedded="false">
+    <a-assets>
+      <a-mixin id="metal" material="color:#263943;metalness:.45;roughness:.7"></a-mixin>
+      <a-mixin id="glow" material="color:#38dff5;emissive:#087b91;emissiveIntensity:1.8"></a-mixin>
+    </a-assets>
+    <a-entity light="type:ambient;color:#9bbac7;intensity:.35"></a-entity>
+    <a-entity light="type:directional;color:#b9e8ff;intensity:.55" position="-3 8 4"></a-entity>
+    <a-plane rotation="-90 0 0" width="54" height="54" material="color:#17232a;roughness:.95" position="0 0 0"></a-plane>
+    <a-box position="0 5 -27" width="54" height="10" depth=".5" color="#182831"></a-box>
+    <a-box position="0 5 27" width="54" height="10" depth=".5" color="#182831"></a-box>
+    <a-box position="-27 5 0" width=".5" height="10" depth="54" color="#182831"></a-box>
+    <a-box position="27 5 0" width=".5" height="10" depth="54" color="#182831"></a-box>
+    <a-box position="0 10 0" width="54" height=".5" depth="54" color="#0b151b"></a-box>
+    <a-entity position="0 0 -7">
+      <a-box position="0 2.1 0" width="9" height="4.2" depth=".35" color="#20343d"></a-box>
+      <a-text value="UNDERLAB RESEARCH" align="center" position="0 2.4 .22" width="8" color="#85f3ff"></a-text>
+      <a-text value="AUTHORIZED PERSONNEL ONLY" align="center" position="0 1.7 .23" width="5" color="#ff6868"></a-text>
+      <a-box position="-3.8 1 .3" width=".18" height="1.8" depth=".18" color="#e34b4b"></a-box>
+      <a-box position="3.8 1 .3" width=".18" height="1.8" depth=".18" color="#e34b4b"></a-box>
+    </a-entity>
+    <a-entity id="portalBase" position="-10 0 -12">
+      <a-torus radius="1.4" radius-tubular=".12" rotation="90 0 0" color="#31d8f2" material="emissive:#087b91;emissiveIntensity:2"></a-torus>
+      <a-text value="THE BASE" align="center" position="0 2.2 0" width="4" color="#8df4ff"></a-text>
+    </a-entity>
+    <a-entity id="portalMonster" position="0 0 -15">
+      <a-torus radius="1.4" radius-tubular=".12" rotation="90 0 0" color="#d34bff" material="emissive:#6e168e;emissiveIntensity:2"></a-torus>
+      <a-text value="BE THE MONSTER" align="center" position="0 2.2 0" width="4" color="#edb2ff"></a-text>
+    </a-entity>
+    <a-entity id="portalSandbox" position="10 0 -12">
+      <a-torus radius="1.4" radius-tubular=".12" rotation="90 0 0" color="#7aff9a" material="emissive:#168d3d;emissiveIntensity:2"></a-torus>
+      <a-text value="SANDBOX" align="center" position="0 2.2 0" width="4" color="#a8ffb8"></a-text>
+    </a-entity>
+    <a-entity id="crate1" position="-5 .65 -3"><a-box width="1.3" height="1.3" depth="1.3" color="#68777a"></a-box><a-text value="SUPPLIES" align="center" position="0 .9 .68" width="2" color="#d8e8e9"></a-text></a-entity>
+    <a-entity position="5 .8 -5"><a-box width="2" height="1.6" depth="1.5" color="#263d48"></a-box><a-text value="RECYCLER" align="center" position="0 1 .8" width="3" color="#83f4ff"></a-text></a-entity>
+    <a-entity position="-14 2 -4"><a-box width=".2" height="4" depth="5" color="#20343d"></a-box></a-entity>
+    <a-entity position="14 2 -4"><a-box width=".2" height="4" depth="5" color="#20343d"></a-box></a-entity>
+    <a-entity position="-8 0 -20">
+      <a-box position="0 1 0" width="3" height="2" depth="1.5" color="#1b3039"></a-box>
+      <a-text value="MOD MENUS" align="center" position="0 2.2 .8" width="4" color="#80edff"></a-text>
+    </a-entity>
+    <a-entity id="monster" position="7 0 -18">
+      <a-sphere position="0 1.1 0" radius=".55" color="#171c27" material="emissive:#421c5d;emissiveIntensity:.7"></a-sphere>
+      <a-sphere position="-.2 1.25 -.47" radius=".09" color="#ff315c" material="emissive:#ff164a;emissiveIntensity:2"></a-sphere>
+      <a-sphere position=".2 1.25 -.47" radius=".09" color="#ff315c" material="emissive:#ff164a;emissiveIntensity:2"></a-sphere>
+      <a-cylinder position="-.55 .55 0" height="1.1" radius=".13" color="#22212e"></a-cylinder>
+      <a-cylinder position=".55 .55 0" height="1.1" radius=".13" color="#22212e"></a-cylinder>
+    </a-entity>
+    <a-entity id="mimic" position="18 .55 -20">
+      <a-box width="1.1" height="1.1" depth="1.1" color="#69777b"></a-box>
+      <a-text value="?" align="center" position="0 .7 .58" width="2" color="#ffffff"></a-text>
+    </a-entity>
+
+    <a-entity id="rig" position="0 0 4">
+      <a-entity id="playerBody" position="0 0 0">
+        <a-sphere position="0 1.05 0" radius=".48" color="#79533b"></a-sphere>
+        <a-sphere position="0 1.78 0" radius=".43" color="#805a40"></a-sphere>
+        <a-sphere position="-.17 1.88 -.35" radius=".09" color="#9ffaff" material="emissive:#28d9ff;emissiveIntensity:2"></a-sphere>
+        <a-sphere position=".17 1.88 -.35" radius=".09" color="#9ffaff" material="emissive:#28d9ff;emissiveIntensity:2"></a-sphere>
+        <a-cylinder position="-.57 1.05 0" radius=".19" height="1.35" rotation="0 0 15" color="#79533b"></a-cylinder>
+        <a-cylinder position=".57 1.05 0" radius=".19" height="1.35" rotation="0 0 -15" color="#79533b"></a-cylinder>
+        <a-sphere position="-.57 .37 -.02" radius=".24" color="#b98a69"></a-sphere>
+        <a-sphere position=".57 .37 -.02" radius=".24" color="#b98a69"></a-sphere>
+      </a-entity>
+      <a-entity id="camera" camera look-controls wasd-controls="enabled:false" position="0 1.65 0"></a-entity>
+      <a-entity id="leftHand" tracked-controls="hand:left" hand-push-visual>
+        <a-sphere radius=".14" color="#b98a69" material="roughness:.9"></a-sphere>
+      </a-entity>
+      <a-entity id="rightHand" tracked-controls="hand:right" hand-push-visual>
+        <a-sphere radius=".14" color="#b98a69" material="roughness:.9"></a-sphere>
+      </a-entity>
+    </a-entity>
+  </a-scene>
+
+<script>
+(function(){
+  const scene=document.querySelector('a-scene'), rig=document.querySelector('#rig'), camera=document.querySelector('#camera');
+  const monster=document.querySelector('#monster'), mimic=document.querySelector('#mimic');
+  const notice=document.querySelector('#notice'), menuContent=document.querySelector('#menuContent');
+  let level=1,xp=0,nuts=4000,tab='PUNCH',menuOpen=true,velocity={x:0,z:0},keys={},stick={x:0,y:0},jumping=false;
+  const abilities={fly:false,speed:false,lowGravity:false,longArms:false,ghost:false};
+  const setNotice=(s)=>{notice.textContent=s;};
+  function updateHud(){document.querySelector('#level').textContent='LEVEL '+level;document.querySelector('#nuts').textContent='NUTS '+nuts.toLocaleString();document.querySelector('#xp').textContent='XP '+xp+' / 100';}
+  function addXp(n){xp+=n;while(xp>=100){xp-=100;level++;nuts+=250;setNotice('LEVEL UP! You reached level '+level+'.');}updateHud();}
+  const actions={
+    PUNCH:[['Punch training','Show training targets'],['Punch effects','Toggle visual punch effects'],['Cooldown','Punch cooldown is enabled']],
+    TELEPORT:[['Lobby','0,0,4'],['The Base','-10,0,-12'],['Be the Monster','0,0,-15'],['Sandbox','10,0,-12'],['Security Room','0,0,-22']],
+    OP:[['Fly','fly'],['Super Speed','speed'],['Low Gravity','lowGravity'],['Long Arms','longArms'],['Ghost Mode','ghost']],
+    SIZE:[['Tiny','tiny'],['Small','small'],['Normal','normal'],['Large','large'],['Giant','giant']],
+    SANDBOX:[['Spawn training target','target'],['Spawn supply crate','crate'],['Reset Sandbox','reset']],
+    VISUAL:[['Blue hands','blue'],['Gold hands','gold'],['Cyan glow','cyan'],['Reset appearance','reset']]
+  };
+  function renderMenu(){
+    menuContent.innerHTML='';
+    actions[tab].forEach(([label,value])=>{
+      const b=document.createElement('button');b.textContent=label;b.onclick=()=>runMenuAction(value,label);menuContent.appendChild(b);
+    });
+  }
+  function runMenuAction(value,label){
+    if(tab==='TELEPORT'){const p=value.split(',').map(Number);rig.object3D.position.set(p[0],p[1],p[2]);setNotice('Teleported to '+label+'.');return;}
+    if(tab==='OP'){abilities[value]=!abilities[value];setNotice(label+': '+(abilities[value]?'ON':'OFF'));return;}
+    if(tab==='SIZE'){const s={tiny:.65,small:.82,normal:1,large:1.2,giant:1.45,}[value]||1;document.querySelector('#playerBody').object3D.scale.setScalar(s);setNotice('Character size: '+label);return;}
+    if(tab==='VISUAL'){const colors={blue:'#55aaff',gold:'#e6bd52',cyan:'#b98a69'};document.querySelectorAll('#leftHand a-sphere,#rightHand a-sphere').forEach(e=>e.setAttribute('color',colors[value]||'#b98a69'));setNotice(label+' applied.');return;}
+    if(tab==='SANDBOX'&&value==='target'){const e=document.createElement('a-box');e.setAttribute('position',(rig.object3D.position.x+2)+' 0.7 '+(rig.object3D.position.z-3));e.setAttribute('color','#d5a44d');e.setAttribute('depth','1');e.setAttribute('height','1.4');e.setAttribute('width','1');scene.appendChild(e);}
+    else if(tab==='SANDBOX'&&value==='crate'){const e=document.createElement('a-box');e.setAttribute('position',(rig.object3D.position.x-2)+' .6 '+(rig.object3D.position.z-2));e.setAttribute('color','#627b83');scene.appendChild(e);}
+    else if(tab==='SANDBOX'&&value==='reset'){setNotice('Sandbox reset is ready for the next build phase.');}
+    else setNotice(label+' selected.');
+  }
+  document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;renderMenu();}));
+  document.querySelector('#menuToggle').onclick=()=>{menuOpen=!menuOpen;document.querySelector('#menu').style.display=menuOpen?'block':'none';};
+  renderMenu();updateHud();
+
+  window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();});
+  window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+  const stickEl=document.querySelector('#stick'),knob=document.querySelector('#knob');let stickId=null;
+  stickEl.addEventListener('pointerdown',e=>{stickId=e.pointerId;stickEl.setPointerCapture(stickId);moveStick(e);});
+  stickEl.addEventListener('pointermove',e=>{if(e.pointerId===stickId)moveStick(e);});
+  function moveStick(e){const r=stickEl.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=42,d=Math.max(1,Math.hypot(dx,dy));stick.x=Math.max(-1,Math.min(1,dx/d*Math.min(d,m)/m));stick.y=Math.max(-1,Math.min(1,dy/d*Math.min(d,m)/m));knob.style.transform='translate('+stick.x*34+'px,'+stick.y*34+'px)';}
+  function endStick(){stickId=null;stick.x=stick.y=0;knob.style.transform='translate(0,0)';}
+  stickEl.addEventListener('pointerup',endStick);stickEl.addEventListener('pointercancel',endStick);
+  document.querySelector('#jump').onclick=()=>{if(!jumping){velocity.y=4.5;jumping=true;setTimeout(()=>jumping=false,450);}};
+  document.querySelector('#leftPush').onclick=()=>{velocity.x-=1.8;};document.querySelector('#rightPush').onclick=()=>{velocity.x+=1.8;};
+
+  function handPush(el){
+    const obj=el.object3D;if(!obj.visible)return;
+    const p=new THREE.Vector3();obj.getWorldPosition(p);
+    const prev=el.__prevHand;if(prev){
+      const delta=p.clone().sub(prev), nearFloor=p.y<.48;
+      const nearWall=Math.abs(p.x)>25.8||Math.abs(p.z)>25.8;
+      if(nearFloor||nearWall){const scale=scene.is('vr-mode')?2.2:0;velocity.x-=delta.x*scale;velocity.z-=delta.z*scale;}
+    }
+    el.__prevHand=p.clone();
+  }
+  AFRAME.registerComponent('hand-push-visual',{tick:function(){handPush(this.el);}});
+  let last=performance.now();
+  function loop(now){
+    const dt=Math.min(.04,(now-last)/1000);last=now;
+    if(!scene.is('vr-mode')){
+      const forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-stick.y;
+      const side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+stick.x;
+      const yaw=camera.object3D.rotation.y;
+      const speed=abilities.speed?8:4.5;
+      velocity.x+=((Math.sin(yaw)*forward+Math.cos(yaw)*side)*speed-velocity.x)*Math.min(1,dt*7);
+      velocity.z+=((-Math.cos(yaw)*forward+Math.sin(yaw)*side)*speed-velocity.z)*Math.min(1,dt*7);
+    }
+    if(abilities.fly&&keys[' '])velocity.y=4;
+    if(!abilities.fly)velocity.y=(velocity.y||0)-9.8*(abilities.lowGravity?.25:1)*dt;
+    const pos=rig.object3D.position;pos.x+=velocity.x*dt;pos.z+=velocity.z*dt;pos.y=Math.max(0,pos.y+velocity.y*dt);
+    if(pos.y===0&&velocity.y<0)velocity.y=0;
+    velocity.x*=Math.pow(.08,dt);velocity.z*=Math.pow(.08,dt);
+    pos.x=Math.max(-25,Math.min(25,pos.x));pos.z=Math.max(-25,Math.min(25,pos.z));
+    const mp=monster.object3D.position,dx=pos.x-mp.x,dz=pos.z-mp.z,dist=Math.hypot(dx,dz);
+    if(dist>1.8){mp.x+=dx/dist*dt*.8;mp.z+=dz/dist*dt*.8;}
+    else{mp.set(7,0,-18);nuts+=10;addXp(10);setNotice('A creature tagged you! You earned a small recovery bonus.');}
+    // The Mimic remains disguised as a supply crate until the player gets close.
+    const mm=mimic.object3D.position,md=Math.hypot(pos.x-mm.x,pos.z-mm.z);
+    if(md<5){mimic.querySelector('a-box').setAttribute('color','#201b2e');mimic.querySelector('a-text').setAttribute('value','!');setNotice('Something about that object seems wrong...');}
+    else{mimic.querySelector('a-box').setAttribute('color','#69777b');mimic.querySelector('a-text').setAttribute('value','?');}
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  scene.addEventListener('enter-vr',()=>setNotice('VR mode active. Use controller hands to push against surfaces.'));scene.addEventListener('exit-vr',()=>setNotice('Desktop/mobile controls active.'));
+  document.querySelector('#portalMonster').addEventListener('click',()=>setNotice('Be the Monster: Starter Beast available. The Mimic unlocks at Level 40.'));
+  document.querySelector('#portalBase').addEventListener('click',()=>setNotice('The Base selected. Watch for disguised objects.'));
+  document.querySelector('#portalSandbox').addEventListener('click',()=>setNotice('Sandbox selected. Use the Sandbox menu to spawn test props.'));
+})();
+</script>
+</body>
+</html>
